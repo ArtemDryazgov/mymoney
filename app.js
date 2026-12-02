@@ -49,19 +49,17 @@ function render(){
   const shiftList=m.shifts.map(s=>row(fmtDate(s.date),`${s.start}–${s.end} · обычные: ${hours(s.calc.regular)} · переработка: ${hours(s.calc.extra)}`,`<div class="actions"><span class="amount">${money(s.calc.total)}</span>${editButtons('shift',s.id)}</div>`)).join('');
   const orderList=m.orders.map(o=>row(o.name,`${fmtDate(o.date)} · ${description(o)}`,`<div class="actions"><span class="amount">${money(o.bill.total)}</span>${editButtons('order',o.id)}</div>`)).join('');
   if(page==='home'){
-    const recent=[...m.shifts.map(s=>[s.date,'Смена',s.calc.total]),...m.orders.map(o=>[o.date,o.name,o.bill.total])].sort((a,b)=>b[0].localeCompare(a[0])).slice(0,5);
     content.innerHTML=`<section class="hero"><div><p class="eyebrow">ЗАРАБОТОК ЗА МЕСЯЦ</p><p class="big">${money(m.total)}</p><p>${esc(monthLabel)}</p></div>${button('↓ Скачать отчёт','export')}</section>
     <section class="cards" aria-label="Разбивка заработка">${metric('◷','Обычные часы',money(m.regularPay),hours(m.regular))}${metric('↑','Переработка',money(m.extraPay),hours(m.extra))}${metric('✦','Подсветки',money(m.ordersPay),'Заказов: '+m.orders.length)}</section>
-    <div class="actions quick">${button('+ Добавить смену','shift-new','primary')}${button('+ Добавить заказ','order-new')}</div>
-    <section class="panel"><div class="bar"><h2>Последние записи за месяц</h2></div>${recent.map(([date,name,total])=>row(name,fmtDate(date),`<span class="amount">${money(total)}</span>`)).join('')||empty('Записей пока нет. Добавь первую смену или заказ.')}</section>`;
+    <div class="actions quick">${button('+ Добавить смену','shift-new','primary')}${button('+ Добавить заказ','order-new','primary')}</div>`;
   }else if(page==='shifts'){
-    content.innerHTML=`<section class="panel"><div class="bar"><h2>Журнал смен</h2>${button('+ Добавить смену','shift-new','primary')}</div><p class="muted section-note">В будни — переработка после 8 оплачиваемых часов. В субботу и воскресенье — всё оплачиваемое время. Ставка — 500 ₽/ч.</p>${shiftList||empty('За этот месяц нет смен.')}</section>`;
+    content.innerHTML=`<section class="panel"><div class="bar"><h2>Журнал смен</h2>${button('+ Добавить смену','shift-new','primary')}</div>${shiftList||empty('За этот месяц нет смен.')}</section>`;
   }else if(page==='orders'){
     content.innerHTML=`<section class="panel"><div class="bar"><h2>Журнал заказов</h2>${button('+ Добавить заказ','order-new','primary')}</div>${orderList||empty('За этот месяц нет заказов.')}</section>`;
   }else{
     content.innerHTML=`<section class="panel"><div class="bar"><h2>Прайс подсветок</h2>${button('Изменить прайс','price-edit','primary')}</div><p class="muted section-note">Новые расценки применяются к новым заказам. Уже сохранённые суммы не меняются автоматически.</p>${Model.priceRows.map(([k,label])=>row(label,'',`<span class="amount">${money(state.prices[k]*100)}</span>`)).join('')}</section>
     <section class="panel"><div class="bar"><h2>Шаблоны</h2>${button('+ Новый шаблон','template-new','primary')}</div>${state.templates.map(o=>row(o.name,description(o),`<div class="actions">${button('Создать заказ','from-template','secondary compact',o.id)}${editButtons('template',o.id)}</div>`)).join('')||empty('Шаблонов пока нет. Создай шаблон для повторяющегося заказа.')}</section>
-    <section class="panel"><h2>Хранение данных</h2><p class="muted section-note">Записи хранятся в этом браузере. Если очистить данные сайта, они будут удалены. Отчёт Excel не предназначен для восстановления записей.</p></section>`;
+    <section class="panel"><h2>Хранение данных</h2><p class="muted section-note">Копия JSON содержит все записи и прайс за всё время. Excel — только месячный отчёт. Копия не отправляется на GitHub.</p><div class="actions backup-actions">${button('Скачать резервную копию','backup-download')}${button('Восстановить из копии','backup-open')}</div></section>`;
   }
 }
 function go(p){page=p;render();window.scrollTo(0,0);$('main').focus({preventScroll:true});}
@@ -81,10 +79,12 @@ const dateAttr='type="date" required min="1900-01-01" max="9999-12-31"';
 const blankDate=()=>ym===today().slice(0,7)?today():ym+'-01';
 function open(type, item, template){
   focusReturn=document.activeElement;mode=type;editing=item;showError('');
+  $('template-toggle').textContent='Сохранить как шаблон'; $('template-toggle').hidden=type!=='order'; $('template-toggle').setAttribute('aria-expanded','false');
+  $('template-box').hidden=true; $('template-name').value='';
   $('dialog-title').textContent=type==='price'?'Изменить прайс':({shift:item?'Изменить смену':'Новая смена',order:item?'Изменить заказ':'Новый заказ',template:item?'Изменить шаблон':'Новый шаблон'}[type]);
   if(type==='shift'){
     const s=item||{date:blankDate(),start:'08:00',end:'16:30',lunch:true};
-    fields.innerHTML=`<div class="grid">${entry('date','Дата',s.date,dateAttr,'wide')}${entry('start','Начало',s.start,'type="time" required')}${entry('end','Конец',s.end,'type="time" required')}<label class="check wide"><input name="lunch" type="checkbox" ${s.lunch?'checked':''}>Неоплачиваемый обед · 30 мин</label></div><div id="estimate" class="estimate"></div>`;
+    fields.innerHTML=`<div class="grid shift-grid">${entry('date','Дата',s.date,dateAttr,'wide')}${entry('start','Начало',s.start,'type="time" required')}${entry('end','Конец',s.end,'type="time" required')}<label class="check wide"><input name="lunch" type="checkbox" ${s.lunch?'checked':''}>Неоплачиваемый обед · 30 мин</label></div><div id="estimate" class="estimate"></div>`;
   }else if(type==='price'){
     fields.innerHTML=`<p class="muted section-note">Укажи суммы в рублях. Сохранённые заказы останутся по прежним расценкам.</p><div class="grid">${Model.priceRows.map(([k,label])=>entry(k,label,state.prices[k],'type="number" step="0.01" min="0" max="100000" required')).join('')}</div>`;
   }else{
@@ -96,7 +96,7 @@ function open(type, item, template){
     <h3>Количество</h3>${entry('length','Лента, м',o.length||'',decimal)}${entry('connectors','Коннекторы, шт.',o.connectors||'',whole)}${entry('fixed','Неразъёмные соединения, шт.',o.fixed||'',whole)}${entry('diode','Диоды, шт.',o.diode||'',whole)}${entry('cord','Провода с вилкой, шт.',o.cord||'',whole,'wired')}${entry('dimmer','Блоки с диммером, шт.',o.dimmer||'',whole,'wired')}${entry('battery','Батарейки, шт.',o.battery||'',whole,'wireless')}${entry('wirelessBlocks','Беспроводные блоки, шт. (учёт)',o.wirelessBlocks||'',whole,'wireless')}</div>
     ${item?.bill?`<p class="muted section-note">Сохранённая сумма: ${money(item.bill.total)}. При изменении параметров расчёта заказ будет пересчитан по текущему прайсу.</p>`:''}<div class="estimate"><strong id="estimate"></strong><div id="bill-rows"></div></div>`;
   }
-  preview();dialog.showModal();
+  preview();dialog.showModal();fields.scrollTop=0;
 }
 function showError(s){$('error').textContent=s;$('error').hidden=!s;}
 const data=()=>Object.fromEntries(new FormData(editor));
@@ -134,7 +134,34 @@ editor.addEventListener('change',e=>{
   for(const k of Object.keys(defaults)){const el=editor.elements.namedItem(k);if(el)el.value=t[k]??defaults[k];}
   showError('');preview();
 });
-$('close').onclick=$('cancel').onclick=()=>dialog.close();
+function closeEditor(){
+  if(dialog.contains(document.activeElement)) document.activeElement.blur();
+  dialog.close();
+}
+$('close').onclick=$('cancel').onclick=closeEditor;
+dialog.addEventListener('cancel',e=>{e.preventDefault();closeEditor();});
+$('template-toggle').onclick=()=>{
+  const box=$('template-box');box.hidden=!box.hidden;
+  $('template-toggle').setAttribute('aria-expanded',String(!box.hidden));
+  if(!box.hidden) $('template-name').focus();
+};
+$('template-cancel').onclick=()=>{
+  $('template-box').hidden=true;$('template-toggle').setAttribute('aria-expanded','false');$('template-toggle').focus();showError('');
+};
+function saveDraftTemplate(){
+  try{
+    const name=$('template-name').value.trim(),d=data();
+    if(!name)throw Error('Введи название шаблона.');
+    if(!Object.hasOwn(categories,d.category||''))throw Error('Сначала выбери тип изделия.');
+    const draft=orderDraft(d,true), template={...draft,name,id:crypto.randomUUID()};
+    persist(s=>s.templates.push(template));
+    const picker=$('template-picker'); if(picker)picker.add(new Option(template.name,template.id));
+    $('template-name').value='';$('template-cancel').click();
+    $('template-toggle').textContent='Шаблон сохранён · сохранить ещё';
+  }catch(err){showError(err.message);}
+}
+$('template-save').onclick=saveDraftTemplate;
+$('template-name').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveDraftTemplate();}});
 dialog.addEventListener('close',()=>{if(!dialog.open&&focusReturn?.isConnected)focusReturn.focus();});
 editor.addEventListener('submit',e=>{
   e.preventDefault();const d=data(),id=editing?.id||crypto.randomUUID();
@@ -158,7 +185,7 @@ editor.addEventListener('submit',e=>{
       });
       if(record.date)ym=record.date.slice(0,7);
     }
-    dialog.close();if(mode==='order')go('orders');else if(mode==='shift')go('shifts');else go('settings');notify('Сохранено');
+    closeEditor();if(mode==='order')go('orders');else if(mode==='shift')go('shifts');else go('settings');notify('Сохранено');
   }catch(err){showError(err.message);}
 });
 function report(){
@@ -181,6 +208,8 @@ function report(){
 content.addEventListener('click',e=>{
   const b=e.target.closest('[data-action]');if(!b)return;
   const act=b.dataset.action,id=b.dataset.id;
+  if(act==='backup-download'){try{downloadBackup();}catch(err){notify(err.message);}return;}
+  if(act==='backup-open'){if(lock){notify('Хранилище браузера недоступно.');return;} $('backup-file').click();return;}
   if(act==='export'){try{report();}catch(err){notify(err.message);}return;}
   if(lock){notify('Хранилище браузера недоступно. Изменения отключены.');return;}
   if(act==='from-template'){const t=state.templates.find(x=>x.id===id);if(t)open('order',null,t);return;}
@@ -195,3 +224,37 @@ content.addEventListener('click',e=>{
   }
 });
 render();
+
+function downloadBackup(){
+  if(lock)throw Error('Хранилище недоступно: копия не создана.');
+  let source;
+  try{source=read();}catch{throw Error('Не удалось прочитать данные: копия не создана.');}
+  const blob=new Blob([Backup.wrap(source)],{type:'application/json'});
+  const url=URL.createObjectURL(blob), a=document.createElement('a');
+  a.href=url; a.download=`Мой заработок — резервная копия ${today()}.json`;
+  document.body.append(a); a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+const restoreDialog=$('restore-dialog');
+let pendingBackup=null;
+const showRestoreError=msg=>{$('restore-error').textContent=msg;$('restore-error').hidden=!msg;};
+$('backup-file').addEventListener('change',async e=>{
+  const file=e.target.files[0];e.target.value='';if(!file)return;
+  try{
+    if(file.size>16*1024*1024)throw Error('Файл слишком большой (больше 16 МБ). Данные не изменены.');
+    const copy=Backup.parse(await file.text(),Model,{category:categories,base:materials,power:powers,color:colors,connector:connectors});
+    pendingBackup=copy;
+    $('restore-count').textContent=`В копии: смен — ${copy.shifts.length}, заказов — ${copy.orders.length}, шаблонов — ${copy.templates.length}.`;
+    showRestoreError('');restoreDialog.showModal();
+  }catch(err){pendingBackup=null;notify(err.message||'Не удалось прочитать файл. Данные не изменены.');}
+});
+restoreDialog.addEventListener('close',()=>{if(!restoreDialog.open)pendingBackup=null;});
+$('restore-cancel').onclick=()=>restoreDialog.close();
+$('before-restore').onclick=()=>{try{downloadBackup();showRestoreError('');}catch(err){showRestoreError(err.message);}};
+$('restore-confirm').onclick=()=>{
+  if(!pendingBackup)return;
+  try{
+    const copy=pendingBackup;
+    persist(s=>Object.assign(s,copy));
+    restoreDialog.close();render();notify('Данные восстановлены из резервной копии');
+  }catch(err){showRestoreError(err.message);}
+};
