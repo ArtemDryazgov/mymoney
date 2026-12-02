@@ -57,10 +57,38 @@ function render(){
   }else if(page==='orders'){
     content.innerHTML=`<section class="panel"><div class="bar"><h2>Журнал заказов</h2>${button('+ Добавить заказ','order-new','primary')}</div>${orderList||empty('За этот месяц нет заказов.')}</section>`;
   }else{
-    content.innerHTML=`<section class="panel"><div class="bar"><h2>Прайс подсветок</h2>${button('Изменить прайс','price-edit','primary')}</div><p class="muted section-note">Новые расценки применяются к новым заказам. Уже сохранённые суммы не меняются автоматически.</p>${Model.priceRows.map(([k,label])=>row(label,'',`<span class="amount">${money(state.prices[k]*100)}</span>`)).join('')}</section>
-    <section class="panel"><div class="bar"><h2>Шаблоны</h2>${button('+ Новый шаблон','template-new','primary')}</div>${state.templates.map(o=>row(o.name,description(o),`<div class="actions">${button('Создать заказ','from-template','secondary compact',o.id)}${editButtons('template',o.id)}</div>`)).join('')||empty('Шаблонов пока нет. Создай шаблон для повторяющегося заказа.')}</section>
-    <section class="panel"><h2>Хранение данных</h2><p class="muted section-note">Копия JSON содержит все записи и прайс за всё время. Excel — только месячный отчёт. Копия не отправляется на GitHub.</p><div class="actions backup-actions">${button('Скачать резервную копию','backup-download')}${button('Восстановить из копии','backup-open')}</div></section>`;
+    content.innerHTML=`<section class="panel"><h2>Хранение данных</h2><p class="muted section-note">Копия JSON содержит все записи и прайс за всё время. Excel — только месячный отчёт. Копия не отправляется на GitHub.</p><div class="actions backup-actions">${button('Скачать резервную копию','backup-download')}${button('Восстановить из копии','backup-open')}</div></section>${renderSettingsLists()}`;
   }
+}
+const settingsOpen={prices:false,templates:false};
+const TEMPLATE_PAGE_SIZE=10;
+let templatePage=0;
+function templatePageCount(){return Math.max(1,Math.ceil(state.templates.length/TEMPLATE_PAGE_SIZE));}
+function renderTemplateRows(){
+  const start=templatePage*TEMPLATE_PAGE_SIZE;
+  return state.templates.slice(start,start+TEMPLATE_PAGE_SIZE).map(o=>row(o.name,description(o),`<div class="actions">${button('Создать заказ','from-template','secondary compact',o.id)}${editButtons('template',o.id)}</div>`)).join('')||empty('Шаблонов пока нет. Создай шаблон для повторяющегося заказа.');
+}
+function refreshTemplatePage(){
+  templatePage=Math.max(0,Math.min(templatePage,templatePageCount()-1));
+  $('template-rows').innerHTML=renderTemplateRows();
+  $('template-page-number').textContent=`Страница ${templatePage+1} из ${templatePageCount()}`;
+  $('template-page-prev').disabled=templatePage===0;
+  $('template-page-next').disabled=templatePage+1===templatePageCount();
+}
+function settingsPanel(key,title,action,body){
+  return `<section class="panel settings-panel"><div class="bar"><h2><button type="button" class="settings-toggle" data-action="settings-toggle" data-id="${key}" id="toggle-${key}" aria-expanded="${settingsOpen[key]}" aria-controls="settings-${key}"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 7.5 5 5 5-5"/></svg>${title}</button></h2>${action}</div><div class="settings-body" id="settings-${key}" ${settingsOpen[key]?'':'hidden'}>${body}</div></section>`;
+}
+function renderSettingsLists(){
+  const total=state.templates.length,pages=templatePageCount();
+  templatePage=Math.min(templatePage,pages-1);
+  return settingsPanel('prices','Прайс подсветок',button('Изменить прайс','price-edit','primary'),
+    `<p class="muted section-note">Новые расценки применяются к новым заказам. Уже сохранённые суммы не меняются автоматически.</p>${Model.priceRows.map(([k,label])=>row(label,'',`<span class="amount">${money(state.prices[k]*100)}</span>`)).join('')}`)
+    +settingsPanel('templates',`Шаблоны <span class="settings-count">${total}</span>`,button('+ Новый шаблон','template-new','primary'),
+    `<div class="template-pager" role="group" aria-label="Страницы шаблонов" ${pages<=1?'hidden':''}>
+      <button type="button" class="secondary compact" id="template-page-prev" data-action="template-prev" ${templatePage===0?'disabled':''}>Назад</button>
+      <span class="muted" role="status" id="template-page-number">Страница ${templatePage+1} из ${pages}</span>
+      <button type="button" class="secondary compact" id="template-page-next" data-action="template-next" ${templatePage+1===pages?'disabled':''}>Далее</button>
+    </div><div id="template-rows">${renderTemplateRows()}</div>`);
 }
 function go(p){page=p;render();window.scrollTo(0,0);$('main').focus({preventScroll:true});}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(b)go(b.dataset.page);});
@@ -208,6 +236,17 @@ function report(){
 content.addEventListener('click',e=>{
   const b=e.target.closest('[data-action]');if(!b)return;
   const act=b.dataset.action,id=b.dataset.id;
+  if(act==='settings-toggle'){
+    settingsOpen[id]=!settingsOpen[id];
+    b.setAttribute('aria-expanded',String(settingsOpen[id]));
+    $('settings-'+id).hidden=!settingsOpen[id];
+    return;
+  }
+  if(act==='template-prev'||act==='template-next'){
+    templatePage+=act==='template-prev'?-1:1;refreshTemplatePage();
+    if(b.disabled)$(act==='template-prev'?'template-page-next':'template-page-prev').focus();
+    return;
+  }
   if(act==='backup-download'){try{downloadBackup();}catch(err){notify(err.message);}return;}
   if(act==='backup-open'){if(lock){notify('Хранилище браузера недоступно.');return;} $('backup-file').click();return;}
   if(act==='export'){try{report();}catch(err){notify(err.message);}return;}

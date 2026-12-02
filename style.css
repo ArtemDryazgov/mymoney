@@ -32,3 +32,12 @@ dialog{border:0;padding:0;border-radius:20px;width:min(calc(100% - 24px),630px);
   dialog{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)}
 }
 @media(max-width:480px){.shift-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Compact settings cards */
+.settings-toggle{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 0;border:0;background:transparent;color:var(--ink);text-align:left;font:inherit;font-weight:750}
+.settings-toggle:hover{color:var(--accent)}
+.settings-toggle svg{flex:none;color:var(--accent)}
+.settings-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.settings-count{padding:2px 8px;border-radius:99px;background:var(--lavender);color:var(--accent);font-size:.8rem;white-space:nowrap}
+.settings-body{margin-top:8px}
+.template-pager{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:5px 0 12px}
