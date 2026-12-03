@@ -7,11 +7,11 @@
 <meta name="apple-mobile-web-app-title" content="Мой заработок">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <title>Мой заработок</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=5">
 <script defer src="vendor/xlsx.mini.min.js"></script>
 <script defer src="model.js"></script>
-<script defer src="backup.js?v=2"></script>
-<script defer src="app.js?v=4"></script>
+<script defer src="backup.js?v=5"></script>
+<script defer src="app.js?v=5"></script>
 </head>
 <body>
 <a class="skip" href="#main">К содержанию</a>
@@ -31,7 +31,7 @@
   <p id="storage-warning" role="alert" class="warning" hidden></p>
   <div id="content"></div>
 </main>
-<dialog id="dialog" aria-labelledby="dialog-title"><form id="editor"><div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" class="icon-button" id="close" autofocus aria-label="Закрыть">×</button></div><div id="fields" class="dialog-body"></div><div class="dialog-foot"><p id="error" class="error" role="alert" hidden></p><button type="button" class="secondary template-toggle" id="template-toggle" hidden>Сохранить как шаблон</button><div id="template-box" hidden><label class="field">Название шаблона<input id="template-name" maxlength="120" type="text"></label><div class="actions"><button type="button" class="secondary" id="template-cancel">Свернуть</button><button type="button" class="primary" id="template-save">Сохранить шаблон</button></div></div><div class="actions"><button type="button" class="secondary" id="cancel">Отмена</button><button type="submit" class="primary">Сохранить</button></div></div></form></dialog>
+<dialog id="dialog" aria-labelledby="dialog-title"><form id="editor"><div class="dialog-head"><h2 id="dialog-title"></h2><button type="button" class="icon-button" id="close" autofocus aria-label="Закрыть">×</button></div><div id="fields" class="dialog-body"></div><div class="dialog-foot"><p id="error" class="error" role="alert" hidden></p><button type="button" class="secondary template-toggle" id="template-toggle" hidden>Сохранить как шаблон</button><div class="actions"><button type="button" class="secondary" id="cancel">Отмена</button><button type="submit" class="primary">Сохранить</button></div></div></form></dialog>
 <input type="file" id="backup-file" accept=".json,application/json" hidden>
 <dialog id="restore-dialog" aria-labelledby="restore-title"><div class="dialog-head"><h2 id="restore-title">Восстановление данных</h2></div><div class="dialog-body"><p id="restore-count"></p><p class="muted section-note">Текущие смены, заказы, шаблоны и прайс будут полностью заменены. Перед заменой можно скачать их резервную копию.</p><button type="button" class="secondary" id="before-restore">Скачать текущую копию</button><p id="restore-error" class="error" role="alert" hidden></p></div><div class="dialog-foot actions"><button type="button" class="secondary" id="restore-cancel" autofocus>Отмена</button><button type="button" class="danger" id="restore-confirm">Заменить данные</button></div></dialog>
 <div id="notice" class="toast" role="status" hidden></div>

@@ -29,6 +29,11 @@ const Backup=(()=>{
         need(typeof x[key]==='string'&&Object.prototype.hasOwnProperty.call(values,x[key]));o[key]=x[key];
       }
       for(const k of ['connectors','fixed','diode','cord','dimmer','battery','wirelessBlocks']){need(whole(x[k],1000000));o[k]=x[k];}
+      if(Object.hasOwn(x,'blocks')||Object.hasOwn(x,'hookup')){
+        need(whole(x.blocks,1000000)&&['','plug','wago'].includes(x.hookup));
+        need(o.power==='wired'?x.blocks===o.dimmer&&(x.hookup==='plug'?o.cord===x.blocks:x.hookup==='wago'?o.cord===0:true):x.hookup===''&&x.blocks===o.wirelessBlocks);
+        o.blocks=x.blocks;o.hookup=x.hookup;
+      }
       return {...o,name:x.name,note:x.note,size:x.size,length:x.length};
     }
     const orders=d.orders.map(x=>{
