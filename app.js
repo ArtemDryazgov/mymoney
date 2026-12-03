@@ -12,7 +12,7 @@ const hours=m=>`${Math.floor(m/60)} ч${m%60?' '+m%60+' мин':''}`;
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
 const pages={home:'Главная',shifts:'Смены',orders:'Подсветки',settings:'Настройки'};
 const materials={foam:'Пенопласт',acrylic:'Оргстекло',osb:'ОСБ'}, powers={wired:'Проводная',wireless:'Беспроводная'};
-const categories={'Россия':'Россия','Меркатор':'Меркатор','Кавказский':'Кавказский','Индивидуальный заказ':'Индивидуальный заказ'};
+const categories={'Россия':'Россия','Меркатор':'Меркатор','Кавказский':'Каврайский','Индивидуальный заказ':'Индивидуальный заказ'};
 const colors={mono:'Однотонная',RGB:'RGB'}, connectors={factory:'Заводские',assembled:'Сборные'};
 const defaults={category:'',size:'',note:'',base:'foam',color:'mono',power:'wired',connector:'factory',length:0,connectors:0,fixed:0,diode:0,cord:0,dimmer:0,battery:0,wirelessBlocks:0};
 let page='home', ym=today().slice(0,7), state=clean(), lock=false, mode, editing, focusReturn, timer;
@@ -37,7 +37,7 @@ window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){try{state=re
 const button=(text,act,cls='secondary',id='')=>`<button type="button" class="${cls}" data-action="${act}" data-id="${esc(id)}">${text}</button>`;
 const editButtons=(type,id)=>`<div class="actions">${button('Изменить',type+'-edit','secondary compact',id)}${button('Удалить',type+'-remove','danger compact',id)}</div>`;
 const empty=text=>`<p class="empty">${text}</p>`;
-const description=o=>[o.category,o.size?'Размер '+qty(o.size):'',materials[o.base],colors[o.color],powers[o.power],o.category==='Индивидуальный заказ'?o.note:''].filter(Boolean).join(' · ');
+const description=o=>[categories[o.category]??o.category,o.size?'Размер '+qty(o.size):'',materials[o.base],colors[o.color],powers[o.power],o.category==='Индивидуальный заказ'?o.note:''].filter(Boolean).join(' · ');
 const row=(title,sub,right)=>`<div class="row"><div><strong>${esc(title)}</strong><small>${esc(sub)}</small></div>${right}</div>`;
 const metric=(icon,label,value,sub)=>`<article class="metric"><span class="badge" aria-hidden="true">${icon}</span><p>${label}</p><strong>${value}</strong><small>${sub}</small></article>`;
 function render(){
